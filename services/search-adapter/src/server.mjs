@@ -147,7 +147,7 @@ export function createQuantyServer(options) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const port = Number.parseInt(process.env.PORT ?? '4173', 10);
+  const port = Number.parseInt(process.env.PORT ?? '4350', 10);
   const server = createQuantyServer();
   server.listen(port, '127.0.0.1', () => console.log(`Quanty listening on http://127.0.0.1:${port}`));
 }

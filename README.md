@@ -36,11 +36,11 @@ node --test services/search-adapter/tests/search-adapter.test.mjs
 npm start
 ```
 
-Open `http://127.0.0.1:4173`. Configuration is read from the environment:
+Open `http://127.0.0.1:4350`. Configuration is read from the environment:
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `PORT` | Local HTTP port | `4173` |
+| `PORT` | Local HTTP port | `4350` |
 | `QUANTSEARCH_URL` | QuantSearch service base URL | `http://127.0.0.1:4010` |
 | `QUANTI_AI_TOKEN` | Server-only bearer token for Quanti AI | none |
 | `LICENSED_SEARCH_URL` | Optional licensed retrieval fallback | none |

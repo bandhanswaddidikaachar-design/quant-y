@@ -1,5 +1,7 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": "1.0.0",
+  "name": "quant-y",
+  "wave": "W1",
   "repository": "quantrinitylab/quant-y",
   "product": "Quanty",
   "role": "Standalone cited-answer and deep-research application",
@@ -11,11 +13,31 @@
   "pattern": "HARD-UI-FORK",
   "license": "MIT",
   "licenseClass": "permissive",
-  "upstream": {
-    "url": "https://github.com/ItzCrazyKns/Vane",
-    "baseSha": "81b04e803e4b286f5be6b4a937d4d5904542b298",
-    "mode": "interaction-pattern-reference-only"
+  "domains": [
+    "y.quantrinity.in"
+  ],
+  "ports": {
+    "searchAdapter": 4350
   },
+  "upstreams": [
+    {
+      "repo": "ItzCrazyKns/Vane",
+      "license": "MIT",
+      "pattern": "hard-ui-fork",
+      "baseSha": "81b04e803e4b286f5be6b4a937d4d5904542b298",
+      "mode": "interaction-pattern-reference-only"
+    },
+    {
+      "repo": "vespa-engine/vespa",
+      "license": "Apache-2.0",
+      "pattern": "contract-consumer"
+    },
+    {
+      "repo": "apify/crawlee",
+      "license": "Apache-2.0",
+      "pattern": "contract-consumer"
+    }
+  ],
   "runtime": {
     "node": "24",
     "moduleSystem": "ESM",
