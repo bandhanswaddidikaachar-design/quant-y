@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Quanty — Verifiable answers</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="navigation" aria-label="Primary navigation">
+      <a class="brand" href="/" aria-label="Quanty home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 1 0 9.2 22.2L29 29l-3.8-3.8A13 13 0 0 0 16 3Zm0 5a8 8 0 1 1-5.7 13.6l-2.1 2.1 1-4.1A8 8 0 0 1 16 8Z"/></svg>
+        <span>quanty</span>
+      </a>
+      <nav>
+        <button class="nav-item active" id="new-search"><span>Home</span><kbd>⌘ N</kbd></button>
+        <button class="nav-item" data-command="threads"><span>Library</span></button>
+        <button class="nav-item" data-command="spaces"><span>Spaces</span></button>
+      </nav>
+      <div class="nav-spacer"></div>
+      <button class="identity" id="identity-button"><span class="avatar">Q</span><span><strong>QuantID</strong><small>Sign in</small></span></button>
+      <button class="nav-item" id="theme-toggle">Switch theme</button>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <button class="mobile-brand" id="mobile-new" aria-label="New search">quanty</button>
+        <button class="command-trigger" id="command-trigger"><span>Search Quanty</span><kbd>⌘ K</kbd></button>
+        <span class="environment">Verified research</span>
+      </header>
+
+      <section class="home-view" id="home-view">
+        <div class="home-hero">
+          <div class="eyebrow">QUANTRINITY RESEARCH</div>
+          <h1>Ask with confidence.</h1>
+          <p>Answers grounded in inspectable evidence.</p>
+        </div>
+
+        <form class="composer" id="search-form">
+          <label class="sr-only" for="query">Research question</label>
+          <textarea id="query" rows="3" maxlength="8000" placeholder="Ask anything..." required></textarea>
+          <div class="composer-controls">
+            <button type="button" class="control-pill" id="focus-scroll">Focus: <strong id="active-focus">Web</strong></button>
+            <button type="button" class="control-pill" id="deep-toggle" aria-pressed="false">Deep Research</button>
+            <span class="control-spacer"></span>
+            <label class="tier-label">Tier
+              <select id="tier" aria-label="Quanti AI model tier">
+                <option value="crust">Crust</option>
+                <option value="mantle" selected>Mantle</option>
+                <option value="core">Core</option>
+              </select>
+            </label>
+            <button class="submit" type="submit" aria-label="Submit question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v14"/></svg></button>
+          </div>
+        </form>
+
+        <div class="focus-modes" id="focus-modes" aria-label="Focus mode">
+          <button class="focus-pill selected" data-focus="web">Web</button>
+          <button class="focus-pill" data-focus="academic">Academic</button>
+          <button class="focus-pill" data-focus="news">News</button>
+          <button class="focus-pill" data-focus="finance">Finance</button>
+          <button class="focus-pill" data-focus="social">Social</button>
+          <button class="focus-pill" data-focus="video">Video</button>
+          <button class="focus-pill" data-focus="docs">Docs</button>
+        </div>
+        <p class="home-note">Sources are retrieved live and checked before citations appear.</p>
+      </section>
+
+      <section class="answer-view" id="answer-view" hidden>
+        <div class="answer-heading">
+          <div class="answer-kicker"><span id="answer-focus">Web</span><span id="answer-tier">Mantle</span><span id="answer-research" hidden>Deep Research</span></div>
+          <h1 id="answer-query"></h1>
+        </div>
+        <section class="research-panel" id="research-panel" aria-label="Deep Research progress" hidden>
+          <button id="research-summary" class="research-summary">Research plan</button>
+          <ol id="research-tree" class="research-tree"></ol>
+        </section>
+        <div class="source-strip" id="source-strip" aria-label="Retrieved sources"></div>
+        <div class="status-line" id="status-line" role="status">Preparing verified retrieval…</div>
+        <article class="answer-prose" id="answer-prose" aria-live="polite"></article>
+        <div class="answer-error" id="answer-error" role="alert" hidden></div>
+      </section>
+    </main>
+
+    <aside class="inspector" id="inspector" aria-label="Source Inspector">
+      <div class="inspector-header"><div><span class="eyebrow">EVIDENCE</span><h2>Source Inspector</h2></div><span id="source-count">0</span></div>
+      <div class="inspector-empty" id="inspector-empty"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h13l5 5v21H7V3Zm13 0v6h5M11 15h10M11 20h10M11 25h7"/></svg><p>Retrieved sources will appear here with exact excerpts and provenance hashes.</p></div>
+      <div class="source-cards" id="source-cards"></div>
+    </aside>
+  </div>
+
+  <dialog class="command-palette" id="command-palette">
+    <form method="dialog" class="command-search"><label class="sr-only" for="command-input">Command</label><input id="command-input" autocomplete="off" placeholder="Search commands, focus modes…"><kbd>esc</kbd></form>
+    <div class="command-results" id="command-results"></div>
+  </dialog>
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>

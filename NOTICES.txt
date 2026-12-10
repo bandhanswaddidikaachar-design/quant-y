@@ -1,0 +1,25 @@
+Quanty Third-Party Notices
+==========================
+
+Quantrinity-owned application and service code
+Copyright (c) 2026 Quantrinity Lab. MIT License; see LICENSE.
+
+UI architecture reference
+-------------------------
+Project: Vane
+Upstream: https://github.com/ItzCrazyKns/Vane
+Reviewed base: 81b04e803e4b286f5be6b4a937d4d5904542b298
+License: MIT
+Use: Selective interaction-pattern reference only. No upstream source files,
+branding, telemetry, search service, or runtime dependencies are imported.
+
+Node.js
+-------
+Project: https://nodejs.org/
+License: MIT
+Use: JavaScript runtime and standard-library test runner. Node.js is not
+vendored in this repository.
+
+No bundled fonts, icons, model weights, datasets, or binary assets are included
+in this foundation. System font stacks and Quantrinity-owned inline SVG marks
+are used by the web shell.

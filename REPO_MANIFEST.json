@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "repository": "quantrinitylab/quant-y",
+  "product": "Quanty",
+  "role": "Standalone cited-answer and deep-research application",
+  "status": "onboarding",
+  "owner": "Quantrinity Lab",
+  "defaultBranch": "main",
+  "standalone": true,
+  "adr": ["ADR-011", "ADR-023", "ADR-024", "ADR-026", "ADR-027", "ADR-031"],
+  "pattern": "HARD-UI-FORK",
+  "license": "MIT",
+  "licenseClass": "permissive",
+  "upstream": {
+    "url": "https://github.com/ItzCrazyKns/Vane",
+    "baseSha": "81b04e803e4b286f5be6b4a937d4d5904542b298",
+    "mode": "interaction-pattern-reference-only"
+  },
+  "runtime": {
+    "node": "24",
+    "moduleSystem": "ESM",
+    "runtimeDependencies": []
+  },
+  "boundaries": {
+    "identity": "quant-mail/QuantID OIDC PKCE",
+    "inference": "https://ai.quantrinity.in/v1",
+    "retrieval": "quant-platform/QuantSearch",
+    "consumerUiInsideQuantPlatform": false,
+    "directModelVendorCredentials": false
+  },
+  "consumes": [
+    "@quant/core-sdk"
+  ],
+  "deliverables": [
+    "apps/web",
+    "packages/citation-schema",
+    "services/search-adapter"
+  ]
+}
