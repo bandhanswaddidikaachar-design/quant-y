@@ -39,14 +39,71 @@ jobs:
         run: npm run build
 
   license-ee-firewall:
-    name: Reusable license and commercial-path firewall
-    uses: Kundan854410/quant-platform/.github/workflows/reusable-license-firewall.yml@main
-    with:
-      repo_name: quant-y
-      node-version: "24"
-      strict-manifests: true
-      secret-scan: true
-      enforce-adr031: false
-      upload-sbom: true
-    permissions:
-      contents: read
+    name: License, manifest, and secret firewall
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Setup Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d682002b
+        with:
+          node-version: "24"
+      - name: Run local governance and license firewall
+        run: node tools/license-firewall/check.mjs
+      - name: Validate REPO_MANIFEST.json schema and internal port uniqueness
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const manifest = JSON.parse(fs.readFileSync("REPO_MANIFEST.json", "utf8"));
+            const required = ["schemaVersion", "name", "wave", "domains", "ports", "upstreams", "boundaries"];
+            for (const key of required) {
+              if (!(key in manifest)) {
+                throw new Error(`REPO_MANIFEST.json missing required key: ${key}`);
+              }
+            }
+            const seen = new Set();
+            for (const [svc, port] of Object.entries(manifest.ports)) {
+              if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+                throw new Error(`Invalid port for ${svc}: ${port}`);
+              }
+              if (seen.has(port)) {
+                throw new Error(`Duplicate port ${port} inside ${manifest.name}`);
+              }
+              seen.add(port);
+            }
+            console.log(`Manifest verified: ${manifest.name} (${manifest.wave}) with ${seen.size} unique port(s).`);
+          '
+      - name: Scan git diff added lines for leaked secrets
+        shell: bash
+        env:
+          DIFF_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before || '' }}
+          DIFF_HEAD: ${{ github.sha }}
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const base = process.env.DIFF_BASE;
+            const head = process.env.DIFF_HEAD;
+            const validBase = base && !/^0+$/.test(base);
+            const args = validBase ? ["diff", "--unified=0", `${base}..${head}`] : ["show", "--format=", "--unified=0", head];
+            const diff = execFileSync("git", args, { encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+            const patterns = [
+              /AKIA[0-9A-Z]{16}/,
+              /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{36,}\b/,
+              /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
+              /sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}/,
+              /xox[baprs]-[0-9A-Za-z-]{10,}/
+            ];
+            for (const line of diff.split(/\r?\n/)) {
+              if (!line.startsWith("+") || line.startsWith("+++")) continue;
+              for (const re of patterns) {
+                if (re.test(line)) {
+                  throw new Error(`Secret pattern matched in added diff line: ${re}`);
+                }
+              }
+            }
+            console.log("Added-line secret diff scan passed.");
+          '
