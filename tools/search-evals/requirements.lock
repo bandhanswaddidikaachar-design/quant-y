@@ -1,0 +1,33 @@
+# QuantY search-evals Python requirements lock metadata.
+#
+# This file documents the reproducible upstream toolchain. It is not consumed by
+# npm, is not installed in CI, and contains no vendored wheels or datasets.
+#
+# Upstream: perplexityai/search_evals
+# URL: https://github.com/perplexityai/search_evals
+# Pinned revision: ff5ae2ed94b9
+# Upstream license: MIT
+# Dataset licenses: upstream THIRD_PARTY_DATASETS.md; never auto-downloaded in CI
+#
+# Reproduce on a workstation (manual, owner-run):
+#   uv sync --frozen
+#   uv run python -m search_evals list
+#
+# Live mode is opt-in only via SEARCH_EVALS_LIVE=1, owner-funded, never in CI.
+
+[toolchain]
+python = ">=3.11,<3.13"
+uv = ">=0.5"
+lock_format = "uv.lock"
+
+[upstream]
+repo = "perplexityai/search_evals"
+commit = "ff5ae2ed94b9"
+license = "MIT"
+
+[runtime]
+offline_by_default = true
+replay_base_url = "http://127.0.0.1:8787/v1"
+live_base_url = "https://ai.quantrinity.in/v1"
+vendor_keys_required = false
+owner_funded_live_only = true

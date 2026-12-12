@@ -1,0 +1,34 @@
+# QuantY system definitions for the upstream search_evals harness.
+# Replay is the only default. Live mode requires SEARCH_EVALS_LIVE=1 and is
+# owner-funded; it is never invoked by npm run check or CI.
+
+[upstream]
+repo = "perplexityai/search_evals"
+url = "https://github.com/perplexityai/search_evals"
+pin = "ff5ae2ed94b9"
+license = "MIT"
+python = ">=3.11,<3.13"
+uv = ">=0.5"
+datasets_manifest = "THIRD_PARTY_DATASETS.md"
+datasets_auto_download = false
+
+[replay]
+name = "quanty-replay"
+provider = "quanty"
+base_url = "http://127.0.0.1:8787/v1"
+mode = "replay"
+offline = true
+requires_vendor_keys = false
+fixtures = "test/fixtures/search-evals"
+
+[live]
+name = "quanty-live"
+provider = "quanty"
+base_url = "https://ai.quantrinity.in/v1"
+mode = "live"
+offline = false
+requires_vendor_keys = false
+owner_funded = true
+env_opt_in = "SEARCH_EVALS_LIVE"
+env_opt_in_value = "1"
+allowed_in_ci = false

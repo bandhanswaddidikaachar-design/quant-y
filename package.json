@@ -9,8 +9,9 @@
   },
   "scripts": {
     "start": "node services/search-adapter/src/server.mjs",
-    "test": "node --test services/search-adapter/tests/search-adapter.test.mjs",
-    "check": "node tools/license-firewall/check.mjs && node tools/check-syntax.mjs",
+    "test": "node --test services/search-adapter/tests/search-adapter.test.mjs test/search-evals/gate.test.mjs",
+    "check": "node tools/license-firewall/check.mjs && node tools/check-syntax.mjs && node tools/search-evals/gate.mjs --fixtures test/fixtures/search-evals",
+    "eval:search:offline": "node tools/search-evals/gate.mjs --fixtures test/fixtures/search-evals",
     "build": "node tools/build.mjs"
   }
 }

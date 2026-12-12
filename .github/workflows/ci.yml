@@ -34,13 +34,13 @@ jobs:
       - name: Local governance and syntax checks
         run: npm run check
       - name: Unit and contract tests
-        run: node --test services/search-adapter/tests/search-adapter.test.mjs
+        run: npm test
       - name: Build static application
         run: npm run build
 
   license-ee-firewall:
     name: Reusable license and commercial-path firewall
-    uses: quantrinitylab/quant-platform/.github/workflows/reusable-license-firewall.yml@0dbbc21fea188b6eed2919708af333134994832d
+    uses: Kundan854410/quant-platform/.github/workflows/reusable-license-firewall.yml@main
     with:
       repo_name: quant-y
       node-version: "24"
