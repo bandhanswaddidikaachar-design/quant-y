@@ -56,7 +56,7 @@ async function serveStatic(response, pathname) {
     'content-type': MIME.get(path.extname(file)) ?? 'application/octet-stream',
     'content-length': body.length,
     'cache-control': 'no-cache',
-    'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; frame-ancestors 'none'; base-uri 'none'",
+    'content-security-policy': "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; frame-ancestors 'none'; base-uri 'none'",
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'no-referrer',
   });

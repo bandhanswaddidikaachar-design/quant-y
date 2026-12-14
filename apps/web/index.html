@@ -86,7 +86,13 @@
     </main>
 
     <aside class="inspector" id="inspector" aria-label="Source Inspector">
-      <div class="inspector-header"><div><span class="eyebrow">EVIDENCE</span><h2>Source Inspector</h2></div><span id="source-count">0</span></div>
+      <div class="inspector-header">
+        <div><span class="eyebrow">EVIDENCE</span><h2>Source Inspector</h2></div>
+        <div class="inspector-header-actions">
+          <span id="source-count">0</span>
+          <button type="button" class="inspector-close" id="inspector-close" aria-label="Close Source Inspector">&times;</button>
+        </div>
+      </div>
       <div class="inspector-empty" id="inspector-empty"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h13l5 5v21H7V3Zm13 0v6h5M11 15h10M11 20h10M11 25h7"/></svg><p>Retrieved sources will appear here with exact excerpts and provenance hashes.</p></div>
       <div class="source-cards" id="source-cards"></div>
     </aside>

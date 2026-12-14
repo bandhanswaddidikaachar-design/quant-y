@@ -7,6 +7,7 @@ const focusNames = { web: 'Web', academic: 'Academic', news: 'News', finance: 'F
 
 function resetSearch() {
   state.controller?.abort();
+  $('#inspector').classList.remove('open');
   $('#home-view').hidden = false;
   $('#answer-view').hidden = true;
   $('#query').value = '';
@@ -255,6 +256,7 @@ $('#new-search').addEventListener('click', resetSearch);
 $('#mobile-new').addEventListener('click', resetSearch);
 $('#focus-scroll').addEventListener('click', () => $('#focus-modes').scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
 $('#theme-toggle').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+$('#inspector-close')?.addEventListener('click', () => $('#inspector').classList.remove('open'));
 $('#command-trigger').addEventListener('click', openCommands);
 $('#command-input').addEventListener('input', (event) => renderCommands(event.target.value));
 $('#research-summary').addEventListener('click', () => { $('#research-tree').hidden = !$('#research-tree').hidden; });
