@@ -11,9 +11,16 @@ import { SearchProviderRegistry } from './provider-registry.mjs';
 import { QuantSearchProvider, LicensedWebSearchProvider } from './providers/http-providers.mjs';
 import { OpenAlexProvider } from './providers/openalex-provider.mjs';
 import { normalizeProvenanceList } from './provenance.mjs';
+import { createQuantIdAuth, isAuthError } from './quantid-auth.mjs';
+import { createTokenBucketLimiter } from './rate-limit.mjs';
 
 const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../apps/web');
 const MIME = new Map([['.html', 'text/html; charset=utf-8'], ['.css', 'text/css; charset=utf-8'], ['.mjs', 'text/javascript; charset=utf-8'], ['.svg', 'image/svg+xml']]);
+
+function positiveInt(value, fallback) {
+  const parsed = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
 
 export function createDefaultRegistry(env = process.env, fetchImpl = globalThis.fetch) {
   return new SearchProviderRegistry()
@@ -64,11 +71,47 @@ async function serveStatic(response, pathname) {
   return true;
 }
 
-export function createRequestHandler({ registry, aiClient, env = process.env } = {}) {
+export function createRequestHandler({ registry, aiClient, env = process.env, auth, authOptions, rateLimiters } = {}) {
   const providers = registry ?? createDefaultRegistry(env);
-  const ai = aiClient ?? new QuantiAiClient({ token: env.QUANTI_AI_TOKEN });
+  const ai = aiClient ?? new QuantiAiClient({ token: env.BIFROST_VIRTUAL_KEY || env.QUANTI_AI_TOKEN, baseUrl: env.BIFROST_BASE_URL || 'http://127.0.0.1:8080/v1' });
   const planner = new DeepResearchPlanner(ai);
   const citationGuard = new AntiHallucinationCitationValidator();
+  const authenticator = auth ?? createQuantIdAuth(env, authOptions || {});
+  const windowMs = positiveInt(env.QUANTY_RL_WINDOW_SEC, 60) * 1000;
+  const limiters = rateLimiters ?? {
+    search: createTokenBucketLimiter({ limit: positiveInt(env.QUANTY_RL_SEARCH, 20), windowMs }),
+    plan: createTokenBucketLimiter({ limit: positiveInt(env.QUANTY_RL_PLAN, 10), windowMs }),
+    answer: createTokenBucketLimiter({ limit: positiveInt(env.QUANTY_RL_ANSWER, 10), windowMs }),
+  };
+
+  async function authorize(request, response, routeKey) {
+    let actor;
+    try {
+      actor = await authenticator.authenticate(request);
+    } catch (error) {
+      if (isAuthError(error)) {
+        sendJson(response, 401, { error: 'unauthorized' });
+        return null;
+      }
+      throw error;
+    }
+    const decision = limiters[routeKey].take(actor.userId);
+    if (!decision.allowed) {
+      const body = JSON.stringify({ error: 'rate_limited' });
+      response.writeHead(429, {
+        'content-type': 'application/json; charset=utf-8',
+        'content-length': Buffer.byteLength(body),
+        'cache-control': 'no-store',
+        'retry-after': String(decision.retryAfterSeconds),
+        'ratelimit-limit': String(limiters[routeKey].limit),
+        'ratelimit-remaining': '0',
+        'ratelimit-reset': String(decision.retryAfterSeconds),
+      });
+      response.end(body);
+      return null;
+    }
+    return actor;
+  }
 
   return async function handle(request, response) {
     const url = new URL(request.url, 'http://localhost');
@@ -78,17 +121,20 @@ export function createRequestHandler({ registry, aiClient, env = process.env } =
         quantId: env.QUANTID_ISSUER && env.QUANTID_CLIENT_ID ? { issuer: env.QUANTID_ISSUER, clientId: env.QUANTID_CLIENT_ID } : null,
       });
       if (request.method === 'POST' && url.pathname === '/api/research/plan') {
+        if (!(await authorize(request, response, 'plan'))) return;
         const body = await jsonBody(request);
         const plan = planFocusQuery({ ...body, deepResearch: true });
         return sendJson(response, 200, await planner.decompose(plan));
       }
       if (request.method === 'POST' && url.pathname === '/api/search') {
+        if (!(await authorize(request, response, 'search'))) return;
         const body = await jsonBody(request);
         const plan = planFocusQuery(body);
         const result = await providers.search(plan, { requestId: randomUUID() });
         return sendJson(response, 200, { plan, ...result });
       }
       if (request.method === 'POST' && url.pathname === '/api/answer') {
+        if (!(await authorize(request, response, 'answer'))) return;
         const body = await jsonBody(request);
         response.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive', 'x-accel-buffering': 'no' });
         response.flushHeaders();

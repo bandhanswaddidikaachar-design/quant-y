@@ -10,6 +10,7 @@ import { QuantSearchProvider } from '../src/providers/http-providers.mjs';
 import { SearchProviderRegistry } from '../src/provider-registry.mjs';
 import { hashExcerpt, normalizeProvenance, normalizeProvenanceList } from '../src/provenance.mjs';
 import { createQuantyServer } from '../src/server.mjs';
+import { createTestAuth } from './auth-helper.mjs';
 
 const excerpt = 'QuantSearch preserves exact source excerpts for verification in every retrieval response.';
 const source = (overrides = {}) => ({
@@ -187,12 +188,14 @@ test('Deep Research decomposer validates a real Quanti AI JSON contract', async 
   const ai = new QuantiAiClient({
     token: 'test-token',
     fetchImpl: async (url, options) => {
-      assert.equal(url, 'https://ai.quantrinity.in/v1/responses');
-      assert.equal(JSON.parse(options.body).tier, 'core');
-      return new Response(JSON.stringify({ output_text: JSON.stringify({ subQueries: [
+      assert.equal(url, 'http://127.0.0.1:8080/v1/chat/completions');
+      const reqBody = JSON.parse(options.body);
+      assert.equal(reqBody.model, 'quant-core');
+      assert.equal(options.headers['x-bf-vk'], 'test-token');
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ subQueries: [
         { id: 'a', query: 'provenance hashing', focus: 'docs', rationale: 'Verify integrity' },
         { id: 'b', query: 'citation grounding', focus: 'academic', rationale: 'Verify support' },
-      ] }) }), { status: 200 });
+      ] }) } }] }), { status: 200 });
     },
   });
   const plan = await new DeepResearchPlanner(ai).decompose({ query: 'Explain verifiable answers', focus: 'docs' });
@@ -209,16 +212,23 @@ test('Deep Research decomposer rejects malformed model plans', async () => {
 test('HTTP API serves verified provenance and guarded SSE answers', async (context) => {
   const registry = new SearchProviderRegistry().register(new StubProvider('quantsearch', [source()]));
   const ai = { synthesize: async () => 'QuantSearch preserves exact source excerpts for verification [1].' };
-  const server = createQuantyServer({ registry, aiClient: ai, env: {} });
+  const testAuth = createTestAuth({ audience: 'quanty-search' });
+  const server = createQuantyServer({
+    registry,
+    aiClient: ai,
+    env: { QUANTID_ISSUER: testAuth.issuer, QUANTID_CLIENT_ID: testAuth.audience },
+    authOptions: testAuth.authOptions,
+  });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   context.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
-  const searchResponse = await fetch(`${base}/api/search`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: 'provenance', focus: 'web' }) });
+  const authorization = `Bearer ${testAuth.signToken({ userId: 'alice' })}`;
+  const searchResponse = await fetch(`${base}/api/search`, { method: 'POST', headers: { 'content-type': 'application/json', authorization }, body: JSON.stringify({ query: 'provenance', focus: 'web' }) });
   const search = await searchResponse.json();
   assert.equal(searchResponse.status, 200);
   assert.deepEqual(Object.keys(search.sources[0]), ['id', 'url', 'title', 'publisher', 'fetchedAt', 'excerpt', 'hash']);
-  const answerResponse = await fetch(`${base}/api/answer`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: 'provenance', focus: 'web' }) });
+  const answerResponse = await fetch(`${base}/api/answer`, { method: 'POST', headers: { 'content-type': 'application/json', authorization }, body: JSON.stringify({ query: 'provenance', focus: 'web' }) });
   const events = await answerResponse.text();
   assert.match(events, /event: sources/);
   assert.match(events, /event: delta/);

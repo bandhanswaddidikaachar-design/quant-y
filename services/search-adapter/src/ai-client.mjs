@@ -1,11 +1,23 @@
-const DEFAULT_ENDPOINT = 'https://ai.quantrinity.in/v1';
+const DEFAULT_ENDPOINT = process.env.BIFROST_BASE_URL || 'http://127.0.0.1:8080/v1';
+
+function modelForTier(tier) {
+  const value = String(tier || 'mantle').trim();
+  return value.startsWith('quant-') ? value : `quant-${value}`;
+}
 
 function outputText(payload) {
-  if (typeof payload.output_text === 'string') return payload.output_text;
+  const choice = payload?.choices?.[0];
+  const content = choice?.message?.content;
+  if (typeof content === 'string' && content.trim()) return content;
+  if (Array.isArray(content)) {
+    const joined = content.map((part) => (typeof part === 'string' ? part : part?.text || '')).join('');
+    if (joined.trim()) return joined;
+  }
+  if (typeof payload?.output_text === 'string') return payload.output_text;
   const parts = [];
   for (const item of payload.output ?? []) {
-    for (const content of item.content ?? []) {
-      if (content.type === 'output_text' && typeof content.text === 'string') parts.push(content.text);
+    for (const part of item.content ?? []) {
+      if (part.type === 'output_text' && typeof part.text === 'string') parts.push(part.text);
     }
   }
   return parts.join('');
@@ -20,24 +32,35 @@ export class QuantiAiClient {
   }
 
   async responses({ instructions, input, tier = 'mantle', responseFormat }) {
-    if (!this.token) throw new Error('Quanti AI service token is not configured');
-    const response = await this.fetchImpl(`${this.baseUrl}/responses`, {
+    if (!this.token) throw new Error('Bifrost virtual key is not configured');
+    const messages = [];
+    if (instructions) messages.push({ role: 'system', content: String(instructions) });
+    messages.push({ role: 'user', content: typeof input === 'string' ? input : JSON.stringify(input) });
+    const body = {
+      model: modelForTier(tier),
+      messages,
+      stream: false,
+    };
+    if (responseFormat) {
+      body.response_format = responseFormat.type === 'json_schema'
+        ? { type: 'json_schema', json_schema: responseFormat }
+        : responseFormat;
+    }
+    const response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${this.token}`, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        model: tier,
-        tier,
-        instructions,
-        input,
-        stream: false,
-        ...(responseFormat ? { text: { format: responseFormat } } : {}),
-      }),
+      headers: {
+        authorization: `Bearer ${this.token}`,
+        'x-bf-vk': this.token,
+        'content-type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(60_000),
     });
-    if (!response.ok) throw new Error(`Quanti AI request failed with HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`Bifrost request failed with HTTP ${response.status}`);
     const payload = await response.json();
     const text = outputText(payload);
-    if (!text.trim()) throw new Error('Quanti AI returned an empty response');
+    if (!text.trim()) throw new Error('Bifrost returned an empty response');
     return text;
   }
 

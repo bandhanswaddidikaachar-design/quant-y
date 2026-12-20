@@ -45,8 +45,29 @@ Open `http://127.0.0.1:4350`. Configuration is read from the environment:
 | `QUANTI_AI_TOKEN` | Server-only bearer token for Quanti AI | none |
 | `LICENSED_SEARCH_URL` | Optional licensed retrieval fallback | none |
 | `LICENSED_SEARCH_TOKEN` | Server-only fallback credential | none |
-| `QUANTID_ISSUER` | Optional QuantID issuer URL for sign-in | none |
-| `QUANTID_CLIENT_ID` | Public OIDC client ID | none |
+| `QUANTID_ISSUER` | QuantID OIDC issuer URL (discovery + JWKS) | `https://id.quantmail.in/oidc` |
+| `QUANTID_CLIENT_ID` | Accepted JWT `aud` value(s), comma-separated (**required**; protected routes fail closed without it) | none |
+| `QUANTID_ALLOWED_ALGS` | JWT algorithm allowlist intersected with IdP discovery | `ES256,RS256` |
+| `QUANTID_CLOCK_TOLERANCE_SEC` | Allowed clock skew for `exp`/`nbf`/`iat` | `30` |
+| `QUANTID_COOKIE_NAME` | Optional cookie fallback if the app sets a session cookie | none |
+| `QUANTY_RL_SEARCH` | Per-user tokens per minute for `POST /api/search` | `20` |
+| `QUANTY_RL_PLAN` | Per-user tokens per minute for `POST /api/research/plan` | `10` |
+| `QUANTY_RL_ANSWER` | Per-user tokens per minute for `POST /api/answer` | `10` |
+| `QUANTY_RL_WINDOW_SEC` | Rate-limit token-bucket window in seconds | `60` |
+| `BIFROST_BASE_URL` | Internal Bifrost gateway base URL | `http://127.0.0.1:8080/v1` |
+| `BIFROST_VIRTUAL_KEY` | Server-only Bifrost virtual key (also `QUANTI_AI_TOKEN` fallback) | none |
+
+### API authentication & rate limiting
+
+`POST /api/search`, `POST /api/research/plan`, and `POST /api/answer` require a valid
+QuantID bearer JWT (`Authorization: Bearer <token>`). Verification uses OIDC discovery
+at `${QUANTID_ISSUER}/.well-known/openid-configuration` and the discovered JWKS with
+`node:crypto` (cached keys, `kid` rotation refresh, `iss`/`aud`/`exp`/`nbf`/`iat`
+validation, algorithm allowlist). Identity comes only from verified claims (`sub`).
+Raw `x-quant-*` identity headers are ignored. Missing/invalid tokens return
+`401 {"error":"unauthorized"}`. Exceeding the per-user token bucket returns
+`429 {"error":"rate_limited"}` with a `Retry-After` header. `GET /health`,
+`GET /api/config`, and static web assets remain public.
 
 The web shell renders no generated answer until a live service returns one.
 Failures are shown explicitly; there is no canned answer or offline synthesis
