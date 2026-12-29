@@ -159,6 +159,60 @@ test('valid RS256 and ES256 tokens succeed on all three endpoints', async (conte
   }
 });
 
+test('ES256 tampered, wrong issuer/aud, and none/HS256 confusion tokens are rejected and ES256-only discovery enforces ES256', async (context) => {
+  const { baseUrl, testAuth } = await startApp({ context });
+  const validEs = testAuth.signEsToken({ userId: 'alice' });
+  const [h, p, s] = validEs.split('.');
+  const tamperedPayload = `${h}.${base64url(claimsFor({ userId: 'admin' }))}.${s}`;
+  const sigBytes = Buffer.from(s, 'base64url');
+  sigBytes[0] ^= 0xff;
+  const tamperedSig = `${h}.${p}.${sigBytes.toString('base64url')}`;
+  const badEsTokens = [
+    ['tampered ES256 payload', tamperedPayload],
+    ['tampered ES256 signature', tamperedSig],
+    ['ES256 wrong issuer', testAuth.signEsToken({ userId: 'alice' }, { iss: 'https://evil.example/oidc' })],
+    ['ES256 wrong audience', testAuth.signEsToken({ userId: 'alice' }, { aud: 'other-client' })],
+    ['alg none with EC kid', rawToken({ alg: 'none', typ: 'JWT', kid: 'ec-test-1' }, claimsFor({ userId: 'alice' }), '')],
+    ['HS256 confusion with EC kid', rawToken({ alg: 'HS256', typ: 'JWT', kid: 'ec-test-1' }, claimsFor({ userId: 'alice' }))],
+  ];
+  for (const [label, bearer] of badEsTokens) {
+    const res = await fetch(`${baseUrl}/api/search`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${bearer}` },
+      body: JSON.stringify({ query: 'provenance', focus: 'web' }),
+    });
+    assert.equal(res.status, 401, `[${label}] expected 401, got ${res.status}`);
+    assert.equal(await res.text(), '{"error":"unauthorized"}');
+  }
+
+  // Simulate production QuantID discovery that advertises only ES256
+  testAuth.discovery.id_token_signing_alg_values_supported = ['ES256'];
+  const esOnlyServer = createQuantyServer({
+    registry: new SearchProviderRegistry().register(new StubProvider()),
+    aiClient: stubAi,
+    env: { QUANTID_ISSUER: testAuth.issuer, QUANTID_CLIENT_ID: testAuth.audience },
+    authOptions: testAuth.authOptions,
+  });
+  esOnlyServer.listen(0, '127.0.0.1');
+  await once(esOnlyServer, 'listening');
+  context.after(() => esOnlyServer.close());
+  const esOnlyBase = `http://127.0.0.1:${esOnlyServer.address().port}`;
+
+  const esOk = await fetch(`${esOnlyBase}/api/search`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${testAuth.signEsToken({ userId: 'alice' })}` },
+    body: JSON.stringify({ query: 'provenance', focus: 'web' }),
+  });
+  assert.equal(esOk.status, 200);
+
+  const rsRejected = await fetch(`${esOnlyBase}/api/search`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${testAuth.signToken({ userId: 'alice' })}` },
+    body: JSON.stringify({ query: 'provenance', focus: 'web' }),
+  });
+  assert.equal(rsRejected.status, 401);
+});
+
 test('per-user token-bucket rate limits return 429 with Retry-After and ignore spoofed headers', async (context) => {
   const { baseUrl, testAuth } = await startApp({
     context,

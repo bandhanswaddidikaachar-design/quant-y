@@ -194,9 +194,12 @@ async function submitSearch(event) {
   $('#status-line').textContent = 'Retrieving provenance-verified sources…';
   $('#search-form button[type="submit"]').disabled = true;
   try {
+    const headers = { 'content-type': 'application/json', accept: 'text/event-stream' };
+    const bearer = identity.session?.idToken ?? identity.session?.accessToken;
+    if (bearer) headers.authorization = `Bearer ${bearer}`;
     const response = await fetch('/api/answer', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
+      headers,
       body: JSON.stringify({ query, focus: state.focus, tier: $('#tier').value, deepResearch: state.deepResearch }),
       signal: state.controller.signal,
     });
@@ -268,8 +271,18 @@ document.addEventListener('keydown', (event) => {
 
 setTheme(localStorage.getItem('quanty.theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 const identity = new QuantIdSession(null, (session) => {
-  $('#identity-button strong').textContent = session?.claims.name ?? session?.claims.preferred_username ?? 'QuantID';
-  $('#identity-button small').textContent = session ? (session.claims.org ?? 'Personal · sign out') : 'Sign in';
+  const displayName = session?.claims.name ?? session?.claims.preferred_username ?? session?.claims.email ?? 'QuantID';
+  const email = session?.claims.email;
+  const secondary = session
+    ? (email && email !== displayName ? email : (session.claims.org ?? 'Personal · sign out'))
+    : 'Sign in';
+  const avatar = $('#identity-button .avatar');
+  if (avatar) avatar.textContent = session ? (displayName.trim().slice(0, 1).toUpperCase() || 'Q') : 'Q';
+  $('#identity-button strong').textContent = displayName;
+  $('#identity-button small').textContent = secondary;
+  $('#identity-button').title = session
+    ? `${displayName}${email && email !== displayName ? ` (${email})` : ''} — click to sign out`
+    : 'Sign in with QuantID';
 });
 $('#identity-button').addEventListener('click', async () => {
   try {
